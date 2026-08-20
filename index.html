@@ -9,6 +9,7 @@
             --primary: #0056B3;
             --success: #1E7E34;
             --bg: #F0F4F8;
+            --danger: #dc3545;
         }
         body { font-family: -apple-system, sans-serif; margin: 0; padding: 0; background-color: white; color: black; }
         .header { position: sticky; top: 0; background: white; padding: 15px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); z-index: 100; }
@@ -28,6 +29,7 @@
         #preview { max-width: 100%; margin-top: 10px; display: none; border-radius: 8px; }
         #gpsStatus { font-size: 14px; color: #d9534f; margin-top: 5px; font-weight: bold; }
         .file-upload-banner { background: #fff3cd; padding: 15px; text-align: center; border-radius: 8px; margin-bottom: 15px; border: 1px solid #ffeeba; }
+        #noGpsAlert { color: var(--danger); font-weight: bold; text-align: center; padding: 15px 0; font-size: 16px; display: none; }
     </style>
 </head>
 <body>
@@ -51,6 +53,7 @@
         <div id="dynamicFields"></div>
 
         <a id="navBtn" href="#" target="_blank" class="btn btn-nav" style="display:none;">📍 開啟 Google 地圖導航</a>
+        <div id="noGpsAlert">⚠️ 本戶無定位 GPS 資料</div>
         
         <hr style="margin: 20px 0; border: 0; border-top: 2px solid #eee;">
         
@@ -141,13 +144,17 @@
             container.innerHTML += `<div class="dynamic-field"><strong>${key}</strong><span>${value || '-'}</span></div>`;
         }
 
-        // 導航按鈕處理
+        // 導航按鈕與無定位提示處理
         const navBtn = document.getElementById('navBtn');
-        if(item['緯度'] && item['經度']) {
+        const noGpsAlert = document.getElementById('noGpsAlert');
+        
+        if(item['緯度'] && item['經度'] && parseFloat(item['經度']) !== 0 && parseFloat(item['緯度']) !== 0) {
             navBtn.href = `https://www.google.com/maps/dir/?api=1&destination=${item['緯度']},${item['經度']}`;
             navBtn.style.display = 'flex';
+            noGpsAlert.style.display = 'none';
         } else {
             navBtn.style.display = 'none';
+            noGpsAlert.style.display = 'block';
         }
 
         // 清空輸入
