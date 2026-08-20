@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>行動抄表與影像回報系統</title>
+    <style>
+        :root {
+            --primary: #0056B3;
+            --success: #1E7E34;
+            --bg: #F0F4F8;
+        }
+        body { font-family: -apple-system, sans-serif; margin: 0; padding: 0; background-color: white; color: black; }
+        .header { position: sticky; top: 0; background: white; padding: 15px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); z-index: 100; }
+        .search-box { width: 100%; padding: 12px; font-size: 18px; border: 2px solid var(--primary); border-radius: 8px; box-sizing: border-box; }
+        .page { display: none; padding: 15px; }
+        .page.active { display: block; }
+        .list-item { background: var(--bg); padding: 15px; margin-bottom: 10px; border-radius: 8px; border: 1px solid #ccc; cursor: pointer; }
+        .detail-card { background: white; padding: 15px; border-radius: 12px; border: 2px solid #ccc; box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
+        .btn { display: block; width: 100%; padding: 15px; font-size: 18px; font-weight: bold; text-align: center; border: none; border-radius: 8px; margin-top: 10px; color: white; cursor: pointer; box-sizing: border-box; }
+        .btn-primary { background: var(--primary); }
+        .btn-success { background: var(--success); }
+        .btn-nav { background: #ff9800; text-decoration: none; display: flex; align-items: center; justify-content: center; }
+        .dynamic-field { margin-bottom: 10px; padding-bottom: 5px; border-bottom: 1px dashed #eee; }
+        .dynamic-field strong { color: #444; display: block; font-size: 14px; }
+        .dynamic-field span { font-size: 18px; font-weight: bold; }
+        input[type="file"], textarea { width: 100%; padding: 10px; margin-top: 5px; box-sizing: border-box; border: 1px solid #ccc; border-radius: 6px; font-size: 16px; }
+        #preview { max-width: 100%; margin-top: 10px; display: none; border-radius: 8px; }
+        #gpsStatus { font-size: 14px; color: #d9534f; margin-top: 5px; font-weight: bold; }
+        .file-upload-banner { background: #fff3cd; padding: 15px; text-align: center; border-radius: 8px; margin-bottom: 15px; border: 1px solid #ffeeba; }
+    </style>
+</head>
+<body>
+
+<div class="header">
+    <input type="text" id="searchInput" class="search-box" placeholder="輸入關鍵字模糊搜尋..." oninput="handleSearch()">
+</div>
+
+<div id="listPage" class="page active">
+    <div class="file-upload-banner" id="uploadBanner">
+        <strong>1. 請匯入由電腦產生的合併 JSON 檔</strong>
+        <input type="file" id="jsonInput" accept=".json" onchange="loadJsonData(event)">
+    </div>
+    <div id="listView">請先匯入資料...</div>
+</div>
+
+<div id="detailPage" class="page">
+    <div class="detail-card">
+        <button onclick="switchPage('listPage')" style="margin-bottom:15px; padding:8px; border-radius:5px; border:1px solid #ccc;">⬅ 返回列表</button>
+        
+        <div id="dynamicFields"></div>
+
+        <a id="navBtn" href="#" target="_blank" class="btn btn-nav" style="display:none;">📍 開啟 Google 地圖導航</a>
+        
+        <hr style="margin: 20px 0; border: 0; border-top: 2px solid #eee;">
+        
+        <div style="margin-bottom: 15px;">
+            <strong>📝 現場備註</strong>
+            <textarea id="noteInput" rows="3" placeholder="請輸入現場狀況..."></textarea>
+        </div>
+
+        <div style="margin-bottom: 15px;">
+            <strong>📸 現場拍照 (直接喚醒相機)</strong>
+            <input type="file" accept="image/*" capture="environment" id="cameraInput" onchange="previewImage(event)">
+            <img id="preview" src="#" alt="預覽圖" />
+        </div>
+
+        <div style="margin-bottom: 15px;">
+            <strong>📡 目前定位打卡</strong>
+            <button onclick="getGPS()" class="btn" style="background:#17a2b8;">獲取現在經緯度</button>
+            <div id="gpsStatus">尚未獲取定位</div>
+        </div>
+
+        <button onclick="submitToGAS()" class="btn btn-success">☁️ 上傳至雲端</button>
+    </div>
+</div>
+
+<script>
+    let allData = [];
+    let currentRecord = null;
+    let photoBase64 = "";
+    let currentLat = "";
+    let currentLng = "";
+
+    // 🔴 這裡請貼上部署後取得的 Google Apps Script (Web App) 網址
+    const GAS_URL = "YOUR_GAS_WEB_APP_URL_HERE"; 
+
+    function loadJsonData(e) {
+        const file = e.target.files[0];
+        if(!file) return;
+        const reader = new FileReader();
+        reader.onload = function(evt) {
+            try {
+                allData = JSON.parse(evt.target.result);
+                document.getElementById('uploadBanner').style.display = 'none';
+                renderList(allData);
+            } catch (err) {
+                alert("檔案格式錯誤！請確認是從合併工具下載的 JSON。");
+            }
+        };
+        reader.readAsText(file);
+    }
+
+    function handleSearch() {
+        const q = document.getElementById('searchInput').value.toLowerCase();
+        if(!q) { renderList(allData); return; }
+        
+        const filtered = allData.filter(item => {
+            return Object.values(item).some(val => String(val).toLowerCase().includes(q));
+        });
+        renderList(filtered);
+    }
+
+    function renderList(dataArray) {
+        const view = document.getElementById('listView');
+        view.innerHTML = '';
+        const limit = Math.min(dataArray.length, 100);
+        
+        for(let i=0; i<limit; i++) {
+            const item = dataArray[i];
+            const div = document.createElement('div');
+            div.className = 'list-item';
+            // 動態抓取第一欄(通常是水號)與其他幾個欄位預覽
+            const keys = Object.keys(item);
+            const titleStr = keys.length > 0 ? `<strong>${item[keys[0]]}</strong>` : '未知';
+            
+            div.innerHTML = `${titleStr}<br><small style="color:#666;">點擊查看詳細與回報</small>`;
+            div.onclick = () => openDetail(item);
+            view.appendChild(div);
+        }
+    }
+
+    function openDetail(item) {
+        currentRecord = item;
+        const container = document.getElementById('dynamicFields');
+        container.innerHTML = '';
+        
+        // 動態產生欄位顯示
+        for(const [key, value] of Object.entries(item)) {
+            if(key === '經度' || key === '緯度') continue;
+            container.innerHTML += `<div class="dynamic-field"><strong>${key}</strong><span>${value || '-'}</span></div>`;
+        }
+
+        // 導航按鈕處理
+        const navBtn = document.getElementById('navBtn');
+        if(item['緯度'] && item['經度']) {
+            navBtn.href = `https://www.google.com/maps/dir/?api=1&destination=${item['緯度']},${item['經度']}`;
+            navBtn.style.display = 'flex';
+        } else {
+            navBtn.style.display = 'none';
+        }
+
+        // 清空輸入
+        document.getElementById('noteInput').value = '';
+        document.getElementById('cameraInput').value = '';
+        document.getElementById('preview').style.display = 'none';
+        photoBase64 = "";
+        currentLat = "";
+        currentLng = "";
+        document.getElementById('gpsStatus').innerText = "尚未獲取定位";
+        document.getElementById('gpsStatus').style.color = "#d9534f";
+
+        switchPage('detailPage');
+    }
+
+    function previewImage(event) {
+        const file = event.target.files[0];
+        if(!file) return;
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            const img = document.getElementById('preview');
+            img.src = e.target.result;
+            img.style.display = 'block';
+            photoBase64 = e.target.result; 
+        };
+        reader.readAsDataURL(file);
+    }
+
+    function getGPS() {
+        if ("geolocation" in navigator) {
+            document.getElementById('gpsStatus').innerText = "定位中...";
+            navigator.geolocation.getCurrentPosition(function(position) {
+                currentLat = position.coords.latitude;
+                currentLng = position.coords.longitude;
+                document.getElementById('gpsStatus').innerText = `已定位: ${currentLat.toFixed(5)}, ${currentLng.toFixed(5)}`;
+                document.getElementById('gpsStatus').style.color = "var(--success)";
+            }, function(error) {
+                alert("無法獲取位置，請確認是否開啟 GPS 權限！");
+                document.getElementById('gpsStatus').innerText = "定位失敗";
+            }, { enableHighAccuracy: true });
+        } else {
+            alert("您的裝置不支援地理定位");
+        }
+    }
+
+    async function submitToGAS() {
+        if(GAS_URL === "YOUR_GAS_WEB_APP_URL_HERE") {
+            alert("請先在程式碼中填入部署好的 GAS 網址！");
+            return;
+        }
+        
+        // 取出水號 (假設 JSON 第一個 Key 是水號)
+        const keys = Object.keys(currentRecord);
+        const waterId = currentRecord[keys[0]];
+
+        const payload = {
+            waterId: waterId,
+            note: document.getElementById('noteInput').value,
+            uploadLat: currentLat,
+            uploadLng: currentLng,
+            photoBase64: photoBase64,
+            originalData: currentRecord // 附帶原始資料備查
+        };
+
+        const btn = document.querySelector('.btn-success');
+        btn.innerText = "☁️ 傳送中...";
+        btn.disabled = true;
+
+        try {
+            // 使用 text/plain 繞過 CORS preflight
+            const response = await fetch(GAS_URL, {
+                method: "POST",
+                headers: { "Content-Type": "text/plain;charset=utf-8" },
+                body: JSON.stringify(payload)
+            });
+            const result = await response.json();
+            if(result.status === 'success') {
+                alert('回報成功！');
+                switchPage('listPage');
+            } else {
+                alert('上傳失敗: ' + result.message);
+            }
+        } catch (error) {
+            console.error(error);
+            alert("網路錯誤或 CORS 被阻擋，請確認 GAS 部署設定為『任何人』。");
+        } finally {
+            btn.innerText = "☁️ 上傳至雲端";
+            btn.disabled = false;
+        }
+    }
+
+    function switchPage(pageId) {
+        document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+        document.getElementById(pageId).classList.add('active');
+        window.scrollTo(0,0);
+    }
+</script>
+</body>
+</html>
