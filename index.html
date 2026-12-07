@@ -63,12 +63,13 @@
         .search-clear-btn:hover { color: #475569; }
 
         .mobile-only { display: none; }
+        .m-info { display: none; }   /* 手機版精簡排版，只在手機寬度顯示 */
 
         /* ================================================== */
         /* 📱 手機版面：資料查詢分成「列表頁」與「詳細頁」兩頁 */
         /* ================================================== */
         @media (max-width: 768px) {
-            #mainNavHeader { padding: calc(8px + env(safe-area-inset-top)) 12px 8px; }
+            #mainNavHeader { padding: calc(4px + env(safe-area-inset-top)) 12px 4px; min-height: 44px; }
             .hdr-note { display: none; }
 
             /* 匯入畫面：內容超出時可捲動，不會被切掉 */
@@ -77,28 +78,53 @@
             .converter-card h3 { font-size: 1.25rem; }
 
             /* 查詢畫面：上下保留空間 */
-            .app-container { padding: 10px 10px calc(28px + env(safe-area-inset-bottom)); gap: 0; }
+            .app-container { padding: 8px 10px calc(14px + env(safe-area-inset-bottom)); gap: 0; }
             .sidebar { width: 100%; flex-shrink: 1; min-height: 0; border-right: none; }
             .list-container { min-height: 0; padding-bottom: 8px; }
             .list-group-item-action { padding: 12px; font-size: 1.05rem; }
-            .main-content { width: 100%; min-height: 0; padding: 0 0 calc(40px + env(safe-area-inset-bottom)); }
+            .main-content { width: 100%; min-height: 0; padding: 0 0 calc(10px + env(safe-area-inset-bottom)); }
 
             /* 兩頁切換：預設顯示列表頁；進入詳細頁後只顯示詳細頁 */
             .app-container:not(.mobile-detail) .main-content { display: none; }
             .app-container.mobile-detail .sidebar { display: none; }
 
             .mobile-only { display: flex; }
-            .mobile-bar { position: sticky; top: 0; z-index: 5; background: #fff; padding: 4px 0 8px; margin-bottom: 4px; justify-content: space-between; align-items: center; border-bottom: 1px solid #e2e8f0; }
-            .detail-card { padding: 12px; }
+            .mobile-bar { position: sticky; top: 0; z-index: 5; background: #fff; padding: 0 0 6px; margin-bottom: 4px; justify-content: space-between; align-items: center; border-bottom: 1px solid #e2e8f0; }
+            .detail-card { padding: 8px 10px; }
             .detail-card > .d-flex { flex-wrap: wrap; gap: 8px; }
 
-            /* 資料表改成直式堆疊，避免橫向被切掉 */
-            .info-table, .info-table tbody, .info-table tr { display: block; width: 100%; }
-            .info-table tr { border: 1px solid #e2e8f0; border-radius: 8px; margin-bottom: 8px; overflow: hidden; }
-            .info-table th { display: block; width: 100%; border: none; border-bottom: 1px solid #e2e8f0; padding: 4px 10px; font-size: 0.85rem; }
-            .info-table td { display: block; border: none; padding: 6px 10px; font-size: 1.2rem; word-break: break-all; }
-            .links-flex-container .btn { padding: 10px 16px; font-size: 1rem; }
-            .copy-btn { padding: 8px 14px; font-size: 1rem; }
+            /* 詳細資料（精簡版）：標籤與內容同一行、縮小間距，讓底下兩顆帳單按鈕出現在同一畫面 */
+            .detail-head { flex-wrap: nowrap !important; gap: 6px !important; margin-bottom: 4px !important; padding-bottom: 4px; }
+            .detail-label { display: none; }
+            .detail-head .badge-lg { font-size: 0.8rem; padding: 3px 7px; }
+            .detail-head .btn-group .btn { padding: 3px 8px; font-size: 0.85rem; }
+
+            .info-table { display: none; }          /* 手機改用下方 .m-info，桌面表格不動 */
+            .m-info { display: block; margin-top: 2px; }
+            .m-row { display: flex; align-items: center; gap: 6px; border: 1px solid #e2e8f0; border-radius: 6px; padding: 3px 8px; margin-bottom: 4px; min-height: 36px; background: #fff; }
+            .m-lbl { flex: none; font-size: 0.78rem; font-weight: 600; color: #475569; white-space: nowrap; }
+            .m-val { min-width: 0; flex: 1 1 auto; font-size: 1.1rem; line-height: 1.3; color: #1e293b; overflow-wrap: anywhere; }
+            .m-strong { font-weight: 700; }
+            .m-pair { display: flex; align-items: center; gap: 6px; min-width: 0; }
+            .m-sizes { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+            .m-phones { display: grid; grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr); gap: 6px; }
+            .m-ph { display: flex; align-items: center; gap: 4px; min-width: 0; }
+            .m-ph .m-val { flex: 0 1 auto; font-size: 1rem; white-space: nowrap; overflow-wrap: normal; }
+            @media (max-width: 380px) {
+                .m-phones { gap: 4px; }
+                .m-phones .m-lbl { font-size: 0.72rem; }
+                .m-ph .m-val { font-size: 0.86rem; letter-spacing: -0.2px; }
+                .m-info .copy-btn { padding: 1px 4px; min-width: 28px; }
+                .m-ph { gap: 2px; }
+            }
+            .m-addr .m-val { font-size: 1rem; color: #64748b; }
+            .m-info .copy-btn { flex: none; padding: 1px 7px; font-size: 0.95rem; line-height: 1.5; min-width: 32px; }
+            .m-info .copy-txt { display: none; }     /* 手機的複製按鈕只顯示圖示 */
+
+            .link-zone { margin-top: 6px; padding: 6px 8px; }
+            .link-label { display: none; }
+            .links-flex-container { gap: 8px; }
+            .links-flex-container .btn { padding: 7px 16px; font-size: 1rem; }
         }
     </style>
 </head>
@@ -197,9 +223,9 @@
                         <button id="btnBackList" class="btn btn-primary btn-sm fw-bold px-3">⬅️ 返回列表</button>
                         <span id="mobilePos" class="small fw-bold text-secondary"></span>
                     </div>
-                    <div class="d-flex justify-content-between align-items-center border-bottom pb-1.5 mb-2">
+                    <div class="d-flex justify-content-between align-items-center border-bottom pb-1.5 mb-2 detail-head">
                         <div>
-                            <span class="text-muted me-2 small">詳細資料</span>
+                            <span class="text-muted me-2 small detail-label">詳細資料</span>
                             <span id="valWorkArea" class="badge bg-primary badge-lg">工作區</span>
                             <span id="valStatus" class="badge bg-secondary badge-lg">動態</span>
                         </div>
@@ -242,8 +268,26 @@
                         </tr>
                     </table>
 
+                    <!-- 手機版精簡排版：與上方表格共用同一份資料（data-bind），桌面不顯示 -->
+                    <div class="m-info">
+                        <div class="m-row"><span class="m-lbl">💧 水號</span><span class="m-val m-strong text-primary" data-bind="valId">-</span><button type="button" class="btn btn-outline-primary btn-sm copy-btn" data-copy="id" title="複製水號">📋<span class="copy-txt"> 複製</span></button></div>
+                        <div class="m-row"><span class="m-lbl">👤 用戶名稱</span><span class="m-val m-strong" data-bind="valName">-</span><button type="button" class="btn btn-outline-primary btn-sm copy-btn" data-copy="name" title="複製用戶名稱">📋<span class="copy-txt"> 複製</span></button></div>
+                        <div class="m-row m-sizes">
+                            <span class="m-pair"><span class="m-lbl">口徑</span><span class="m-val" data-bind="valSize">-</span></span>
+                            <span class="m-pair"><span class="m-lbl">種別</span><span class="m-val" data-bind="valType">-</span></span>
+                        </div>
+                        <div class="m-row"><span class="m-lbl">🕛 表號</span><span class="m-val m-strong" data-bind="valMeter">-</span></div>
+                        <div class="m-row m-phones">
+                            <span class="m-lbl">📞 電話</span>
+                            <span class="m-ph"><span class="m-val" data-bind="valPhone1">-</span><button type="button" class="btn btn-outline-primary btn-sm copy-btn" data-copy="phone1" title="複製電話一">📋<span class="copy-txt"> 複製</span></button></span>
+                            <span class="m-ph"><span class="m-val" data-bind="valPhone2">-</span><button type="button" class="btn btn-outline-primary btn-sm copy-btn" data-copy="phone2" title="複製電話二">📋<span class="copy-txt"> 複製</span></button></span>
+                        </div>
+                        <div class="m-row m-addr"><span class="m-lbl">🏠 裝置地址</span><span class="m-val" data-bind="valAddr1">-</span></div>
+                        <div class="m-row m-addr"><span class="m-lbl">✉️ 通訊地址</span><span class="m-val" data-bind="valAddr2">-</span></div>
+                    </div>
+
                     <div class="link-zone">
-                        <span class="text-success fw-bold d-block mb-1.5 small">🌐 相關系統連結 (另開新分頁)：</span>
+                        <span class="text-success fw-bold d-block mb-1.5 small link-label">🌐 相關系統連結 (另開新分頁)：</span>
                         <div id="dynamicLinks" class="links-flex-container"></div>
                     </div>
                 </div>
@@ -590,8 +634,21 @@ const SPLIT_LEFT_RATIO = 0.67;   // 並排時，查詢系統視窗佔螢幕寬�
 
 const externalLinksConfig = [
     { name: "簡訊帳單", split: true },
-    { name: "電子帳單", url: "https://sys.water.gov.tw/Login/Index?ReturnUrl=%2F" }
+    { name: "電子帳單", url: "https://sys.water.gov.tw/Login/Index?ReturnUrl=%2F", win: "ebill" }
 ];
+
+// 另開新視窗（手機＝另開分頁）：查詢系統這一頁保持不動，才能回來繼續複製其他資料。
+// 固定視窗名稱：再按一次會重用同一個視窗，不會一直多開。
+function openNewWindow(name, url) {
+    let w = window.open(url, name);
+    if (!w) w = window.open(url, '_blank');
+    if (!w) {
+        alert("瀏覽器封鎖了彈出視窗。\n請允許此頁面開啟彈出視窗，再按一次。");
+        return null;
+    }
+    try { w.focus(); } catch (e) {}
+    return w;
+}
 
 // 啟動時：若視窗比 2/3 螢幕窄，就自動調整到左側 2/3（避免一開始版面太窄而變成手機版面）。
 // 只對「應用程式模式」視窗有效（一般分頁瀏覽器不允許）；手機/平板不處理；視窗已經夠寬就不動。
@@ -627,7 +684,8 @@ function openSmsSplit() {
     const { aw, ah, al, at, lw } = splitGeometry();
     const touch = window.matchMedia('(pointer: coarse)').matches;   // 手機/平板只開新分頁，不排版
     const feat = `popup=yes,left=${al + lw},top=${at},width=${aw - lw},height=${ah}`;
-    const w = window.open(SMS_START_URL, 'smsbill', touch ? undefined : feat);
+    if (touch) { openNewWindow('smsbill', SMS_START_URL); return; }
+    const w = window.open(SMS_START_URL, 'smsbill', feat);
     if (!w) {
         alert("瀏覽器封鎖了彈出視窗。\n請允許此頁面開啟彈出視窗，再按一次「簡訊帳單」。");
         return;
@@ -682,10 +740,9 @@ function renderLinks() {
             a.title = "並排開啟申辦頁；再按一次可回到申請首頁";
             a.addEventListener('click', openSmsSplit);
         } else {
-            a = document.createElement('a');
-            a.target = "_blank";
-            a.rel = "noopener";
-            a.href = cfg.url;
+            a = document.createElement('button');
+            a.type = "button";
+            a.addEventListener('click', () => openNewWindow(cfg.win || '_blank', cfg.url));
         }
         a.className = "btn btn-success btn-sm fw-bold px-2 py-1.5 shadow-sm";
         a.innerText = cfg.name;
@@ -693,10 +750,17 @@ function renderLinks() {
     });
 }
 
-function setText(id, v) { document.getElementById(id).innerText = v; }
+function setText(id, v) {
+    document.getElementById(id).innerText = v;
+    setBind(id, v);
+}
+// 手機版精簡排版的對應欄位（data-bind），與桌面表格共用同一份資料
+function setBind(id, v) {
+    document.querySelectorAll('[data-bind="' + id + '"]').forEach(e => { e.innerText = v; });
+}
 
 // ---------- 📋 複製按鈕 ----------
-const COPY_LABEL = "📋 複製";
+const COPY_HTML = '📋<span class="copy-txt"> 複製</span>';
 const COPY_FIELDS = { id: "水號", name: "用戶名稱", phone1: "電話號碼1", phone2: "電話號碼2" };
 function refreshCopyButtons(row) {   // 該欄位沒有資料時停用按鈕
     document.querySelectorAll('.copy-btn').forEach(b => {
@@ -731,11 +795,11 @@ document.addEventListener('click', async (e) => {
     if (!text) return;
     const ok = await copyText(text);
     clearTimeout(btn._t);
-    btn.textContent = ok ? "✅ 已複製" : "⚠️ 複製失敗";
+    btn.innerHTML = ok ? '✅<span class="copy-txt"> 已複製</span>' : '⚠️<span class="copy-txt"> 複製失敗</span>';
     btn.classList.toggle('btn-outline-primary', false);
     btn.classList.toggle(ok ? 'btn-success' : 'btn-danger', true);
     btn._t = setTimeout(() => {
-        btn.textContent = COPY_LABEL;
+        btn.innerHTML = COPY_HTML;
         btn.classList.remove('btn-success', 'btn-danger');
         btn.classList.add('btn-outline-primary');
     }, 1200);
@@ -776,6 +840,7 @@ function renderCard() {
     setText("valPhone2", row.電話號碼2 || "-");
     setText("valMeter", row.表號 || "-");
     setText("valSize", row.口徑 ? row.口徑 + " mm" : "-");
+    setBind("valSize", row.口徑 || "-");   // 手機版只顯示數字
     setText("valType", row.用水種別 || "-");
     setText("valWorkArea", row.工作區 || "未分類");
     setText("valStatus", row.用戶動態 || "未知");
